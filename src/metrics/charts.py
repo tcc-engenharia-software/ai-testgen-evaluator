@@ -591,8 +591,23 @@ def ranked_bars(
         axis=alt.Axis(ticks=False, domain=False, labelPadding=8, labelLimit=200),
         scale=alt.Scale(paddingInner=0.3),
     )
-    base = alt.Chart(frame).encode(y=y)
     tooltip = [alt.Tooltip("y:N", title="IA"), alt.Tooltip("label:N", title=x_title)]
+    if has_before:  # the hover spells out both answer keys and the drop between them
+        frame = frame.assign(
+            ac_text=[f"{_pt(v)}%" for v in frame["value"]],
+            ia_text=[f"{_pt(v)}%" for v in frame["before"]],
+            drop_text=[
+                f"{_pt(a - b)} pontos".replace("-", "−")
+                for a, b in zip(frame["value"], frame["before"], strict=True)
+            ],
+        )
+        tooltip = [
+            alt.Tooltip("y:N", title="IA"),
+            alt.Tooltip("ac_text:N", title="com o gabarito do AC (barra)"),
+            alt.Tooltip("ia_text:N", title="sem correção, gabarito da IA (traço)"),
+            alt.Tooltip("drop_text:N", title="diferença com a correção"),
+        ]
+    base = alt.Chart(frame).encode(y=y)
     layers = [
         base.mark_bar(cornerRadiusEnd=4, height=BAR).encode(
             x=alt.X("value:Q", scale=scale, title=x_title, axis=axis),

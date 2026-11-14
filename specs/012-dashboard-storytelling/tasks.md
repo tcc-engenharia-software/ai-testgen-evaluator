@@ -170,6 +170,7 @@ Claude nos três cenários como "não testado".
 - [X] T058 No figure in the repository: `package` packs only the tables and `run.json`, no longer requires the figures; `data/metrics.zip` and its manifest repackaged (the 7 tables and `run.json` with the same SHA-256; the 12 figures removed; 1.776.166 → 1.198.898 bytes); `figures` stays as an optional command. Replaces T038
 - [X] T059 Numbers on the charts, not only on hover (Milena, 2026-11-13): the scenario scoreboard rows are 46 px, so both lines fit; the trade-off points carry the name, TFP and TDF*, and the scenario lines the value of each point, with labels spread apart and a leader line where they would touch (`charts._spread`, `charts._callouts`; values among the lines sit on a page-coloured chip); false positives by cause become side-by-side bars with a number on each; bar and box labels use a decimal comma
 - [X] T060 [US5] Traceability case "De onde vem o IIC": `trace.iic_wa_table` (R, C, H per (problem, WA)), `iic_regions` (the 8 regions), `iic_terms`, `iic_term_regions` (which regions add up to each term), `iic_role`, `iic_by_problem`; the case picks IA, direction and answer key, ignores the scenario filter and opens a problem and a WA; tests: the terms equal `iic.csv` for every set, key and direction, and the regions add up (on the real data, the 20 rows of `iic.csv` match)
+- [X] T061 Hover of the TDF* and MS* bars: the value with the AC's answer key (bar), without correction (the AI's key, tick) and the difference (Milena, 2026-11-14)
 
 ---
 
