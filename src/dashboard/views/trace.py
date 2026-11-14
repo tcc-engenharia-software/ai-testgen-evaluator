@@ -14,7 +14,7 @@ import streamlit as st
 
 from dashboard import data, trace
 from dashboard.views.combination import DIFF_STYLE
-from dashboard.views.common import bridge, cut_banner, download, table, text
+from dashboard.views.common import bridge, cut_banner, download, table, text, theme_mode
 from dashboard.views.experiment import SCENARIO_LABEL, SET_LABEL, number
 
 CASES = {
@@ -32,6 +32,7 @@ CASES = {
     "problem": "Ficha de um problema",
 }
 NEEDS_TARGETS = {
+    "ac_rejected",
     "iic",
     "test_of_target",
     "targets_of_test",
@@ -122,6 +123,7 @@ def _combination_card(
     *,
     only_failing_ac: bool = False,
     with_attempts: bool = False,
+    frame: pd.DataFrame | None = None,
 ) -> data.CombinationDetail | None:
     row = _row_of(tree, set_name, problem, scenario)
     with st.container(border=True):
@@ -178,7 +180,136 @@ def _combination_card(
             "WAs e mutantes por teste: os que esse teste derrubou primeiro (cada alvo para no "
             "primeiro teste que o reprova)."
         )
+        if frame is not None and not frame.empty:
+            _why_test(tree, frame, detail, set_name, problem, scenario)
     return detail
+
+
+SHIFT_COLOR = {  # slot of the categorical palette, or "muted"
+    trace.SHIFT_REAL: 0,
+    trace.SHIFT_RIGHT_LATER: "muted",
+    trace.SHIFT_RIGHT_NEVER: 7,
+    trace.SHIFT_AC_EARLIER: "grid",
+    trace.SHIFT_AI_EARLIER: "grid",
+    trace.SHIFT_SAME_AS_AI: 1,
+}
+
+
+def _shift_chart(counts: pd.DataFrame):
+    import altair as alt
+
+    from metrics import charts
+
+    _, ink, colors = charts._theme(theme_mode())
+    present = [g for g in trace.SHIFT_ORDER if g in set(counts["grupo"])]
+    palette = [
+        colors[SHIFT_COLOR[g]] if isinstance(SHIFT_COLOR[g], int) else ink[SHIFT_COLOR[g]]
+        for g in present
+    ]
+    totals = counts.groupby("gabarito")["alvos"].sum()
+    frame = counts.assign(
+        linha=counts["gabarito"].map(lambda k: f"{k} ({int(totals[k])})"),
+    )
+    rows = [f"{k} ({int(totals[k])})" for k in ("gabarito da IA", "gabarito do AC") if k in totals]
+    base = alt.Chart(frame).encode(
+        y=alt.Y("linha:N", sort=rows, title=None, axis=alt.Axis(ticks=False, domain=False)),
+        x=alt.X("alvos:Q", stack="zero", title=None, axis=None),
+        order=alt.Order("ordem:Q"),
+    )
+    bars = base.mark_bar(height=30, stroke=charts.PAGE_BG[theme_mode()], strokeWidth=2).encode(
+        color=alt.Color(
+            "grupo:N",
+            sort=present,
+            scale=alt.Scale(domain=present, range=palette),
+            legend=alt.Legend(orient="bottom", direction="vertical", title=None, labelLimit=500),
+        ),
+        tooltip=[alt.Tooltip("grupo:N", title="grupo"), alt.Tooltip("alvos:Q", title="alvos")],
+    )
+    labels = (
+        alt.Chart(frame)
+        .transform_stack(
+            stack="alvos", as_=["x0", "x1"], groupby=["linha"], sort=[{"field": "ordem"}]
+        )
+        .transform_calculate(mid="(datum.x0 + datum.x1) / 2")
+        .mark_text(color="#ffffff", fontWeight="bold", fontSize=13)
+        .encode(y=alt.Y("linha:N", sort=rows), x=alt.X("mid:Q"), text="alvos:Q")
+    )
+    return alt.layer(bars, labels).properties(
+        height=alt.Step(48)
+    )  # per row: the legend adds its own
+
+
+def _why_test(tree, frame, detail, set_name, problem, scenario) -> None:
+    """Why a test fails more (or fewer) targets with the AI's answer key than with the AC's."""
+    wrong = detail.tests[detail.tests["ac_verdict"] == "wrong_output"]
+    if wrong.empty:
+        return
+    st.markdown("**Por que o número muda entre os gabaritos?**")
+    gap = (wrong["wa_declared_here"] - wrong["wa_corrected_here"]).abs()
+    order = list(wrong.assign(_gap=gap).sort_values("_gap", ascending=False)["index"])
+    columns = st.columns([2, 1])
+    index = columns[0].selectbox(
+        "Teste (só os que têm a saída esperada errada)",
+        order,
+        format_func=lambda i: f"teste {i}",
+        key=f"why_{set_name}_{problem}_{scenario}",
+    )
+    kind = columns[1].radio(
+        "Alvos",
+        ["wa", "mutant"],
+        format_func={"wa": "WAs", "mutant": "mutantes"}.get,
+        horizontal=True,
+        key=f"why_kind_{set_name}_{problem}_{scenario}",
+    )
+    row = wrong[wrong["index"] == index].iloc[0]
+    st.markdown(
+        f"No teste {index}, com a entrada `{_short(str(row['input']).strip(), 60)}`, a IA esperava "
+        f"**{_short(str(row['expected']).strip(), 30)}**, mas o código correto (AC) responde "
+        f"**{_short(str(row['actual']).strip(), 30)}**."
+    )
+    shift = trace.test_shift(frame, set_name, problem, scenario, int(index), kind)
+    if shift.empty:
+        st.caption("Nenhum alvo deste tipo para neste teste, por nenhum dos gabaritos.")
+        return
+    counts = trace.test_shift_counts(shift)
+    st.altair_chart(_shift_chart(counts), theme=None, width="stretch")
+    n = counts.groupby("grupo")["alvos"].max()
+    right = int(n.get(trace.SHIFT_RIGHT_LATER, 0) + n.get(trace.SHIFT_RIGHT_NEVER, 0))
+    same = int(n.get(trace.SHIFT_SAME_AS_AI, 0))
+    word = "WAs" if kind == "wa" else "mutantes"
+    lines = []
+    if right:
+        lines.append(
+            f"- **{right} {word} responderam {_short(str(row['actual']).strip(), 20)}, a resposta certa.** "
+            "Pelo gabarito da IA, contam como pegos aqui só porque a IA esperava outra coisa. "
+            f"Desses, {int(n.get(trace.SHIFT_RIGHT_LATER, 0))} são pegos depois, por outro teste, "
+            f"e {int(n.get(trace.SHIFT_RIGHT_NEVER, 0))} não são pegos por nenhum teste com a "
+            "saída certa (detecção falsa)."
+        )
+    if same:
+        lines.append(
+            f"- **{same} {word} responderam {_short(str(row['expected']).strip(), 20)}**, a mesma resposta "
+            "errada que a IA esperava: pelo gabarito da IA passam neste teste; pelo do AC, não."
+        )
+    if n.get(trace.SHIFT_REAL, 0):
+        lines.append(
+            f"- **{int(n[trace.SHIFT_REAL])} erraram de verdade** neste teste e contam nos dois "
+            "gabaritos."
+        )
+    if lines:
+        st.markdown("\n".join(lines))
+    st.caption(
+        "Cada alvo para no primeiro teste que o reprova, em cada gabarito; por isso um alvo pode "
+        "ter sido pego antes por um gabarito e só aqui pelo outro."
+    )
+    with st.expander(f"Ver os {len(shift)} {word}, um a um"):
+        table(shift.rename(columns={"target": "alvo"}))
+        target = st.selectbox(
+            "Abrir um alvo (que teste o reprovou em cada combinação)",
+            list(shift["target"]),
+            key=f"why_target_{set_name}_{problem}_{scenario}",
+        )
+        _target_card(tree, frame, problem, target)
 
 
 def _test_text(detail: data.CombinationDetail, index: int) -> None:
@@ -391,7 +522,12 @@ def _ac_rejected(tree, rows, frame) -> None:
     chosen = _pick("Abrir", found, _combo, "ac_pick")
     if chosen is not None:
         _combination_card(
-            tree, chosen["set"], chosen["problem"], chosen["scenario"], only_failing_ac=True
+            tree,
+            chosen["set"],
+            chosen["problem"],
+            chosen["scenario"],
+            only_failing_ac=True,
+            frame=frame,
         )
 
 
@@ -417,7 +553,12 @@ def _oracle_only(tree, rows, frame) -> None:
     st.markdown(f"**Só pelo gabarito do AC ({len(only_ac)})**")
     st.write(", ".join(only_ac) if only_ac else "nenhum")
     _combination_card(
-        tree, chosen["set"], chosen["problem"], chosen["scenario"], only_failing_ac=True
+        tree,
+        chosen["set"],
+        chosen["problem"],
+        chosen["scenario"],
+        only_failing_ac=True,
+        frame=frame,
     )
     st.caption('Para ver um alvo teste a teste, use "Qual teste reprovou um WA ou mutante".')
 

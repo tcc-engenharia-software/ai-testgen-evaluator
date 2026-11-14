@@ -200,3 +200,38 @@ def test_iic_term_regions_add_up_to_the_terms(loaded):
         terms = trace.iic_terms(was, direction)
         for key, labels in trace.iic_term_regions(direction).items():
             assert sum(regions[r] for r in labels) == terms[key], (direction, key)
+
+
+# ------------------------------------------------------------ one test, two answer keys
+
+
+def test_test_shift_adds_up_to_the_tests_table(loaded):
+    """For every test whose expected output is wrong, the two bars of "Por que o número muda?"
+    sum to the "WAs (IA)" and "WAs (AC)" (and mutants) of the tests table."""
+    tree, frame = loaded
+    detail = data.combination_tests(tree.base, "gemini", "1_A", "black_box")
+    wrong = detail.tests[detail.tests["ac_verdict"] == "wrong_output"]
+    assert not wrong.empty
+    for _, r in wrong.iterrows():
+        for kind, ia, ac in (
+            ("wa", "wa_declared_here", "wa_corrected_here"),
+            ("mutant", "mut_declared_here", "mut_corrected_here"),
+        ):
+            shift = trace.test_shift(frame, "gemini", "1_A", "black_box", int(r["index"]), kind)
+            counts = trace.test_shift_counts(shift).groupby("gabarito")["alvos"].sum()
+            assert counts.get("gabarito da IA", 0) == r[ia], (r["index"], kind)
+            assert counts.get("gabarito do AC", 0) == r[ac], (r["index"], kind)
+
+
+def test_test_shift_groups_follow_the_two_keys(loaded):
+    _, frame = loaded
+    mine = frame[(frame["set"] == "gemini") & (frame["problem"] == "1_A")]
+    mine = mine[mine["scenario"] == "black_box"]
+    for index in sorted(set(mine["declared_test"]) - {-1}):
+        shift = trace.test_shift(frame, "gemini", "1_A", "black_box", int(index))
+        for _, r in shift.iterrows():
+            target = mine[mine["target"] == r["target"]].iloc[0]
+            if r["grupo"] == trace.SHIFT_REAL:
+                assert target["declared_test"] == target["corrected_test"] == index
+            if r["grupo"] == trace.SHIFT_RIGHT_NEVER:
+                assert target["declared_test"] == index and not target["corrected"]

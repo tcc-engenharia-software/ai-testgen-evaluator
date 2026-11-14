@@ -86,7 +86,11 @@ repositório.
   problema). A lista segue os filtros e "Abrir" mostra o item: a combinação (status, origem,
   tentativas, testes com a saída do AC), o alvo (quem o detectou, com qual teste, e o código ao
   lado do AC) ou o problema (enunciado, AC e as 15 combinações). Cada alvo para no primeiro teste
-  que o reprova, então o "teste que reprovou" é sempre o primeiro.
+  que o reprova, então o "teste que reprovou" é sempre o primeiro. Numa combinação com o AC
+  reprovado, "Por que o número muda entre os gabaritos?" explica um teste com a saída esperada
+  errada: duas barras com os WAs (ou mutantes) que ele derruba pelo gabarito da IA e pelo do AC,
+  separados entre os que erraram de verdade, os que deram a resposta certa (contados só pelo
+  gabarito da IA) e os que deram a mesma resposta errada que a IA esperava.
 - **A avaliação**, em duas abas. **Comparações**: a diferença entre o oráculo declarado e o
   corrigido por combinação (em vermelho, as com o AC reprovado) e o modelo local (suíte final e 1ª
   tentativa) ao lado dos comerciais. **Combinação**: escolha conjunto, problema e cenário e veja,

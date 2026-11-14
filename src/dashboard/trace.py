@@ -29,8 +29,10 @@ TARGET_COLUMNS = (
     "compiled",
     "declared_detected",
     "declared_test_index",
+    "declared_verdict",
     "corrected_detected",
     "corrected_test_index",
+    "corrected_verdict",
 )
 ORIGIN_LABEL = {
     "accepted": "aceita (solução do modelo conferida)",
@@ -68,6 +70,8 @@ def targets(base: Path, sets=config.SETS) -> pd.DataFrame:
         "declared_test",
         "corrected",
         "corrected_test",
+        "declared_verdict",
+        "corrected_verdict",
     ]
     if not frames:
         return pd.DataFrame(columns=columns)
@@ -85,6 +89,8 @@ def targets(base: Path, sets=config.SETS) -> pd.DataFrame:
             "declared_test": pd.to_numeric(raw["declared_test_index"], errors="coerce"),
             "corrected": _bool(raw["corrected_detected"]),
             "corrected_test": pd.to_numeric(raw["corrected_test_index"], errors="coerce"),
+            "declared_verdict": raw["declared_verdict"],
+            "corrected_verdict": raw["corrected_verdict"],
         }
     )
     for column in ("declared_test", "corrected_test"):
@@ -534,3 +540,89 @@ def iic_term_regions(direction: str) -> dict[str, list[str]]:
         if in_base:
             out["base_size"].append(label)
     return out
+
+
+# ------------------------------------------------------------- one test, two answer keys
+# Why a test "kills" 36 WAs with the AI's answer key and 12 with the AC's. The evaluation keeps,
+# per target and per key, the first failing test and its verdict (not the target's output), and
+# both keys judge the same run. So on a test whose expected output is wrong: a WA failed there
+# by the AI's key but not by the AC's printed exactly the AC's output (the right answer); a WA
+# failed there by the AC's key but not by the AI's printed exactly the AI's wrong output.
+
+SHIFT_REAL = "erraram de verdade neste teste"
+SHIFT_RIGHT_LATER = "responderam certo aqui; o gabarito do AC os pegou depois"
+SHIFT_RIGHT_NEVER = "responderam certo aqui e nenhum teste os pega com a saída certa"
+SHIFT_AC_EARLIER = "o gabarito do AC já os tinha pegado antes"
+SHIFT_AI_EARLIER = "o gabarito da IA já os tinha pegado antes"
+SHIFT_SAME_AS_AI = "responderam igual à saída errada da IA"
+SHIFT_ORDER = (
+    SHIFT_REAL,
+    SHIFT_RIGHT_LATER,
+    SHIFT_RIGHT_NEVER,
+    SHIFT_AC_EARLIER,
+    SHIFT_AI_EARLIER,
+    SHIFT_SAME_AS_AI,
+)
+
+
+def test_shift(
+    frame: pd.DataFrame, set_name: str, problem: str, scenario: str, index: int, kind: str = "wa"
+) -> pd.DataFrame:
+    """The targets of ``kind`` that test ``index`` fails first under either key, with the key
+    (``"gabarito da IA"``, ``"gabarito do AC"`` or ``"os dois"``), the group (``SHIFT_*``) and
+    a sentence on what happened to that target."""
+    mine = frame[
+        (frame["set"] == set_name)
+        & (frame["problem"] == problem)
+        & (frame["scenario"] == scenario)
+        & (frame["kind"] == kind)
+    ]
+    rows = []
+    for _, r in mine.iterrows():
+        d, c = int(r["declared_test"]), int(r["corrected_test"])
+        if d != index and c != index:
+            continue
+        if d == index and c == index:
+            key, group = "os dois", SHIFT_REAL
+            verdict = r.get("declared_verdict", "")
+            what = (
+                f"saída diferente da certa ({verdict})"
+                if verdict == "wrong_output"
+                else f"erro de execução ({verdict}), igual nos dois gabaritos"
+            )
+        elif d == index:
+            key = "gabarito da IA"
+            if c > index:
+                group, what = SHIFT_RIGHT_LATER, f"deu a resposta certa; pego no teste {c}"
+            elif 0 <= c < index:
+                group, what = SHIFT_AC_EARLIER, f"pego antes, no teste {c}"
+            else:
+                group, what = SHIFT_RIGHT_NEVER, "deu a resposta certa; não é pego por nenhum teste"
+        else:
+            key = "gabarito do AC"
+            if 0 <= d < index:
+                group, what = SHIFT_AI_EARLIER, f"pego antes, no teste {d}"
+            else:
+                later = f"; a IA o pega no teste {d}" if d > index else "; a IA nunca o pega"
+                group, what = (
+                    SHIFT_SAME_AS_AI,
+                    "deu a mesma resposta errada que a IA esperava" + later,
+                )
+        rows.append(
+            {"target": r["target"], "gabarito": key, "grupo": group, "o que aconteceu": what}
+        )
+    out = pd.DataFrame(rows, columns=["target", "gabarito", "grupo", "o que aconteceu"])
+    return _target_order(out.assign(problem=problem)).drop(columns="problem").reset_index(drop=True)
+
+
+def test_shift_counts(shift: pd.DataFrame) -> pd.DataFrame:
+    """Per key (row of the chart) and group: how many targets; a target in "os dois" counts in
+    both rows."""
+    rows = []
+    for key in ("gabarito da IA", "gabarito do AC"):
+        mine = shift[shift["gabarito"].isin([key, "os dois"])]
+        for order, group in enumerate(SHIFT_ORDER):
+            n = int((mine["grupo"] == group).sum())
+            if n:
+                rows.append({"gabarito": key, "grupo": group, "alvos": n, "ordem": order})
+    return pd.DataFrame(rows, columns=["gabarito", "grupo", "alvos", "ordem"])
