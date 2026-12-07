@@ -171,6 +171,26 @@ def _scoreboard(ctx: _Ctx, recorte) -> None:
             )
         ],
     )
+    _card(
+        ctx,
+        "scoreboard_llm_scenarios",
+        [
+            (
+                "Cada valor é a média simples de GPT, Gemini e Claude (os do recorte) naquele "
+                "cenário; a posição compara os cenários entre si. Sem teste estatístico."
+            )
+        ],
+    )
+    _card(
+        ctx,
+        "scoreboard_slm_scenarios",
+        [
+            (
+                "Os valores do SLM (execução final) em cada cenário; a posição compara os "
+                "cenários entre si. Sem custo: o SLM roda localmente. Sem teste estatístico."
+            )
+        ],
+    )
 
 
 def _detection(ctx: _Ctx, recorte) -> None:

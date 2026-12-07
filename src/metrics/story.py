@@ -232,6 +232,57 @@ def scenario_changes(tables: dict, recorte: Recorte) -> list[str]:
     return out
 
 
+GROUPS = {  # the scoreboards whose rows are the scenarios: group -> its sets
+    "llm": config.COMMERCIAL,
+    "slm": ("slm",),
+}
+GROUP_NAME = {"llm": "Média das LLMs", "slm": "SLM"}
+SHOWN_DECIMALS = {"delta_tdf": 2, "cost": 3}  # the others are percentages, shown with 1 decimal
+
+
+def group_sets(tables: dict, recorte: Recorte, group: str) -> list[str]:
+    """The sets of ``group`` present in the cut (in the order of ``config.SETS``)."""
+    cut = cuts.apply(tables["per_problem"], **recorte.cut_kwargs())
+    return [s for s in _sets_in(cut) if s in GROUPS[group]]
+
+
+def scoreboard_group_scenarios(tables: dict, recorte: Recorte, group: str) -> pd.DataFrame:
+    """Long form ``set`` (the group), ``scenario``, ``criterion``, ``value``, ``rank``.
+
+    One row per scenario of the cut. The value is the mean, over the sets of ``group`` in the
+    cut, of each criterion in that scenario (for the SLM, its own value); the rank compares the
+    scenarios with each other (1 = the best scenario of the group), never the sets, at the
+    precision the scoreboard shows (equal written values share the place)."""
+    sets = group_sets(tables, recorte, group)
+    if not sets:
+        raise cuts.CutError(f"no set of the group {group!r} in this cut")
+    scenarios = scenarios_of(tables, recorte)
+    means = pd.DataFrame(
+        {sc: values(tables, recorte, sc).loc[sets].mean(numeric_only=True) for sc in scenarios}
+    ).T
+    rows = []
+    for criterion in CRITERIA:
+        column = means[criterion.key]
+        # ranked at the precision the cell shows: 72,3% and 72,3% share the place
+        present = column.dropna().round(SHOWN_DECIMALS.get(criterion.key, 1))
+        signed = present if criterion.better == "lower" else -present
+        ranks = signed.rank(method="min")
+        for scenario in scenarios:
+            rank = ranks.get(scenario)
+            rows.append(
+                {
+                    "set": group,
+                    "scenario": scenario,
+                    "criterion": criterion.key,
+                    "value": column.loc[scenario],
+                    "rank": pd.NA if rank is None or pd.isna(rank) else int(rank),
+                }
+            )
+    frame = pd.DataFrame(rows, columns=["set", "scenario", "criterion", "value", "rank"])
+    frame["rank"] = frame["rank"].astype("Int64")
+    return frame
+
+
 def leader(
     tables: dict, recorte: Recorte, criterion: str, scenario: str | None = None
 ) -> Resultado:
@@ -275,6 +326,10 @@ TEMPLATES = {
     "scenarios_change": "O 1º lugar muda com o cenário em {n} dos {total} critérios",
     "scenarios_same": "Em cada critério, o 1º lugar é o mesmo em todos os cenários",
     "scenarios_single": "Com um cenário só no recorte, o placar por cenário é o próprio placar",
+    "group_scenarios": "{group}: {scenario} é o melhor cenário em {n} dos {total} critérios",
+    "group_scenarios_split": "{group}: o melhor cenário muda com o critério (1º lugares: {detail})",
+    "group_scenarios_single": "{group}: com um cenário só no recorte, não há cenários para comparar",
+    "group_scenarios_none": "Sem {group} no recorte",
     "tdf": "{leader} encontra {value} das falhas reais",
     "tdf_tie": "{leader} e {second} empatam em falhas reais encontradas ({value} × {second_value})",
     "ms": "{leader} detecta {value} dos mutantes",
@@ -378,6 +433,46 @@ def _leader_title(tables: dict, recorte: Recorte, key: str, rule: str, unit: str
     )
 
 
+def _group_title(tables: dict, recorte: Recorte, group: str, n: int) -> Titulo:
+    """The title of a scoreboard whose rows are the scenarios (``scoreboard_group_scenarios``)."""
+    label = GROUP_NAME[group]
+    sets = group_sets(tables, recorte, group)
+    if group == "llm":
+        names = [name(s) for s in sets]
+        who = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " e " + names[-1]
+        what = f"valor: média de {who} em cada cenário" if sets else "valor: média das LLMs"
+    else:
+        what = "valor: o do SLM em cada cenário; sem custo de API"
+    subtitle = f"Linhas: cenários · {what} · 1º = melhor cenário · gabarito do AC · {n} problemas"
+    if not sets:
+        return Titulo(_fill("group_scenarios_none", group=label), subtitle, "group_scenarios_none")
+    if len(scenarios_of(tables, recorte)) < 2:
+        rule = "group_scenarios_single"
+        return Titulo(_fill(rule, group=label), subtitle, rule)
+    board = scoreboard_group_scenarios(tables, recorte, group)
+    ranked = board.dropna(subset=["rank"])
+    total = ranked["criterion"].nunique()
+    firsts = ranked[ranked["rank"] == 1]
+    counts = firsts.groupby("scenario")["criterion"].nunique()
+    counts = counts.reindex([s for s in config.SCENARIOS if s in counts.index])
+    top = counts[counts == counts.max()]
+    if len(top) == 1:
+        text = _fill(
+            "group_scenarios",
+            group=label,
+            scenario=SCENARIO_NAME[top.index[0]],
+            n=int(top.iloc[0]),
+            total=total,
+        )
+        return Titulo(text, subtitle, "group_scenarios")
+    detail = ", ".join(f"{SCENARIO_NAME[s]} {int(v)}" for s, v in counts.items())
+    return Titulo(
+        _fill("group_scenarios_split", group=label, detail=detail),
+        subtitle,
+        "group_scenarios_split",
+    )
+
+
 def conclusion(tables: dict, recorte: Recorte, section: str, oracle: str = "corrected") -> Titulo:
     """The conclusion title of a section of page 3 for the cut (contracts/narrative.md)."""
     n = n_problems(tables, recorte)
@@ -445,6 +540,8 @@ def conclusion(tables: dict, recorte: Recorte, section: str, oracle: str = "corr
             f"dos {num(top['total_tests'], 0)} testes de {name(top['set'])}",
             "tfp_cause",
         )
+    if section in ("scenarios_llm", "scenarios_slm"):
+        return _group_title(tables, recorte, section.removeprefix("scenarios_"), n)
     if section in ("context", "context_ms"):
         if section == "context":
             metric = "tdf_star"

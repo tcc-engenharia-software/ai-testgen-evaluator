@@ -456,3 +456,34 @@ def test_scoreboard_by_scenario_ranks_inside_each_scenario():
         t, story.Recorte.from_filters({"scenarios": ["white_box"]}), "scenarios"
     )
     assert single.rule == "scenarios_single"
+
+
+@pytest.mark.parametrize("group", ["llm", "slm"])
+def test_group_scoreboard_ranks_the_scenarios_by_the_mean_of_the_group(t, group):
+    recorte = story.Recorte()
+    board = story.scoreboard_group_scenarios(t, recorte, group)
+    sets = story.group_sets(t, recorte, group)
+    assert sets and set(sets) <= set(story.GROUPS[group])
+    for scenario in story.scenarios_of(t, recorte):
+        expected = story.values(t, recorte, scenario).loc[sets, "tdf_star"].mean()
+        mine = board[(board["scenario"] == scenario) & (board["criterion"] == "tdf_star")]
+        assert float(mine["value"].iloc[0]) == pytest.approx(expected)
+    tdf = board[board["criterion"] == "tdf_star"].set_index("scenario")
+    best = tdf["value"].astype(float).idxmax()
+    assert tdf.loc[best, "rank"] == 1  # higher is better
+    tfp = board[board["criterion"] == "tfp"].set_index("scenario")
+    assert tfp.loc[tfp["value"].astype(float).idxmin(), "rank"] == 1  # lower is better
+    title = story.conclusion(t, recorte, f"scenarios_{group}")
+    assert title.rule in ("group_scenarios", "group_scenarios_split")
+    assert title.text.startswith(story.GROUP_NAME[group])
+
+
+def test_group_scoreboard_without_the_group_or_with_one_scenario(t):
+    only_gpt = story.Recorte(sets=("gpt",))
+    with pytest.raises(cuts.CutError):
+        story.scoreboard_group_scenarios(t, only_gpt, "slm")
+    assert story.conclusion(t, only_gpt, "scenarios_slm").rule == "group_scenarios_none"
+    one = story.Recorte(scenarios=("black_box",))
+    assert story.conclusion(t, one, "scenarios_llm").rule == "group_scenarios_single"
+    slm = story.scoreboard_group_scenarios(t, story.Recorte(), "slm")
+    assert slm[slm["criterion"] == "cost"]["rank"].isna().all()  # local: no money cost

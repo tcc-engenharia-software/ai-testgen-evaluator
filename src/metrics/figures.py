@@ -44,6 +44,8 @@ def _sets(frame: pd.DataFrame) -> list[str]:
 FIGURES = (
     "scoreboard",
     "scoreboard_scenarios",
+    "scoreboard_llm_scenarios",
+    "scoreboard_slm_scenarios",
     "tdf_by_model",
     "tdf_declared_vs_corrected",
     "ms_declared_vs_corrected",
@@ -59,6 +61,8 @@ FIGURES = (
 SECTION = {  # figure -> section of story.conclusion (its title is the conclusion of the cut)
     "scoreboard": "scoreboard",
     "scoreboard_scenarios": "scenarios",
+    "scoreboard_llm_scenarios": "scenarios_llm",
+    "scoreboard_slm_scenarios": "scenarios_slm",
     "tdf_by_model": "tdf",
     "ms_declared_vs_corrected": "ms",
     "tradeoff": "tfp",
@@ -68,6 +72,10 @@ SECTION = {  # figure -> section of story.conclusion (its title is the conclusio
     "iic_diverging": "iic",
     "cost_per_detection": "cost",
     "choice_guide": "guide",
+}
+GROUP_BOARD = {  # the scoreboards whose rows are the scenarios: figure -> group of story.GROUPS
+    "scoreboard_llm_scenarios": "llm",
+    "scoreboard_slm_scenarios": "slm",
 }
 SHIFT_METRIC = {  # the line charts across the scenarios: figure -> column of story.values
     "scenario_shift": "tdf_star",
@@ -303,6 +311,9 @@ def figure_data(
         return _board_rows(
             board, lambda r: f"{story.name(r['set'])} · {story.SCENARIO_NAME[r['scenario']]}"
         )
+    if name in GROUP_BOARD:
+        board = story.scoreboard_group_scenarios(tables, recorte, GROUP_BOARD[name])
+        return _board_rows(board, lambda r: story.SCENARIO_NAME[r["scenario"]])
     if name == "tdf_by_model":
         return _ranked_frame(_means(tables, recorte), "TDF_star", "TDF")
     if name == "ms_declared_vs_corrected":
@@ -394,6 +405,8 @@ def _body(name: str, values: pd.DataFrame, mode: str, highlight: str | None):
         return charts.scoreboard_grid(values, mode)
     if name == "scoreboard_scenarios":
         return charts.scoreboard_grid(values, mode, row_height=46, row_title="IA e cenário")
+    if name in GROUP_BOARD:
+        return charts.scoreboard_grid(values, mode, row_title="cenário")
     if name in ("tdf_by_model", "ms_declared_vs_corrected"):
         x_title = "TDF* (%)" if name == "tdf_by_model" else "MS* (%)"
         return charts.ranked_bars(values, x_title, mode)

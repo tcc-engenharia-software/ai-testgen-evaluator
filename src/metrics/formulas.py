@@ -52,6 +52,30 @@ FORMULAS = {
         "cenário (ou os do recorte). O teste estatístico entre o 1º e o 2º de cada cenário está "
         "no guia de escolha.",
     ),
+    "scoreboard_llm_scenarios": Formula(
+        (
+            r"	ext{valor}_{	ext{cenário}} = rac{	ext{GPT} + 	ext{Gemini} + 	ext{Claude}}{3}",
+            _TDF,
+            _MS,
+            _TFP,
+            _DELTA,
+            _TC,
+            _COST,
+        ),
+        "Uma linha por cenário. Em cada critério, o valor é a média simples dos três modelos "
+        "comerciais naquele cenário (ou dos que estiverem no recorte), cada um calculado como no "
+        "placar. A posição compara os cenários entre si: 1º é o cenário em que, na média, as "
+        "LLMs se saem melhor naquele critério, pelo valor escrito na célula (valores escritos "
+        "iguais empatam). Comparação descritiva, sem teste estatístico entre cenários.",
+    ),
+    "scoreboard_slm_scenarios": Formula(
+        (_TDF, _MS, _TFP, _DELTA, _TC),
+        "Uma linha por cenário, com os valores do SLM (a execução final, não a 1ª tentativa), "
+        "calculados como no placar. A posição compara os cenários entre si: 1º é o cenário em que "
+        "o SLM se sai melhor naquele critério, pelo valor escrito na célula (valores escritos iguais "
+        "empatam). O SLM roda localmente, sem custo de API, então o custo não entra. Comparação "
+        "descritiva, sem teste estatístico entre cenários.",
+    ),
     "tdf_by_model": Formula(
         (
             _TDF,
@@ -187,6 +211,11 @@ def _tdf(tables, recorte, cut, oracle) -> list[str]:
     ]
 
 
+def _in(scenario: str) -> str:
+    """ "na caixa-preta", "na caixa-branca", "no híbrido"."""
+    return ("no " if scenario == "hybrid" else "na ") + story.SCENARIO_NAME[scenario]
+
+
 def _scoreboard_scenarios(tables, recorte, cut, oracle) -> list[str]:
     out = []
     for scenario in story.scenarios_of(tables, recorte):
@@ -196,7 +225,7 @@ def _scoreboard_scenarios(tables, recorte, cut, oracle) -> list[str]:
         set_name = _best(mine, "TDF_star")
         one = mine[mine["set"] == set_name]
         out.append(
-            f"TDF* na {story.SCENARIO_NAME[scenario]}, "
+            f"TDF* {_in(scenario)}, "
             + _count_line(set_name, one["wa_corrected"].sum(), one["n_wa"].sum(), "WAs")
         )
     return out
@@ -231,6 +260,32 @@ def _delta_line(cut: pd.DataFrame) -> str:
         f"{story.pct(_share(r['wa_corrected'], r['n_wa']))} = "
         f"{story.num(delta[set_name], 2)} pontos"
     )
+
+
+def _group_scenarios(group: str):
+    """The TDF* of each scenario of the group, from the raw counts of each set."""
+
+    def example(tables, recorte, cut, oracle) -> list[str]:
+        sets = story.group_sets(tables, recorte, group)
+        out = []
+        for scenario in story.scenarios_of(tables, recorte):
+            mine = cut[cut["scenario"] == scenario]
+            parts = []
+            for set_name in sets:
+                one = mine[mine["set"] == set_name]
+                parts.append((set_name, _share(one["wa_corrected"].sum(), one["n_wa"].sum())))
+            if not parts:
+                continue
+            where = f"TDF* {_in(scenario)}"
+            if len(parts) == 1:
+                out.append(f"{where}: {story.name(parts[0][0])} {story.pct(parts[0][1])}")
+                continue
+            mean = sum(v for _, v in parts) / len(parts)
+            terms = " + ".join(story.pct(v) for _, v in parts)
+            out.append(f"{where}: ({terms}) ÷ {len(parts)} → {story.pct(mean)}")
+        return out
+
+    return example
 
 
 def _scoreboard(tables, recorte, cut, oracle) -> list[str]:
@@ -375,6 +430,8 @@ def _guide(tables, recorte, cut, oracle) -> list[str]:
 _EXAMPLES = {
     "scoreboard": _scoreboard,
     "scoreboard_scenarios": _scoreboard_scenarios,
+    "scoreboard_llm_scenarios": _group_scenarios("llm"),
+    "scoreboard_slm_scenarios": _group_scenarios("slm"),
     "tdf_by_model": _tdf,
     "ms_declared_vs_corrected": _ms,
     "tdf_declared_vs_corrected": _tdf_declared_vs_corrected,

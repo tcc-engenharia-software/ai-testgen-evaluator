@@ -52,6 +52,14 @@ as combinações, quem se saiu melhor? →".
 - **Notas**: modelo local fora do ranking de custo; 1ª tentativa com "{k} combinações sem suíte
   contam 0%"; "média dos cenários, sem teste estatístico".
 
+### 3.0b Placares com os cenários nas linhas (figuras `scoreboard_llm_scenarios` e `scoreboard_slm_scenarios`, 2026-12-07)
+
+- **Padrão**: a mesma grade do placar, com os cenários nas linhas: média simples das LLMs do recorte,
+  e só o SLM. A posição compara os cenários (1º = melhor cenário daquele grupo no critério).
+- **Título**: "{grupo}: {cenário} é o melhor cenário em {n} dos {total} critérios", ou "{grupo}: o
+  melhor cenário muda com o critério (1º lugares: …)" quando dois cenários lideram o mesmo número
+  de critérios; "Sem {grupo} no recorte" e um aviso quando há um cenário só.
+
 ### 3.1 Falhas reais (figura `tdf_by_model`, revista)
 
 - **Padrão**: *Rankings* + *Before/After* (TDF → TDF\* por conjunto, barras horizontais ordenadas

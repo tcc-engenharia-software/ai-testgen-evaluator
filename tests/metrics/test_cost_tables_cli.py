@@ -8,7 +8,7 @@ import zipfile
 import pytest
 
 import metrics.__main__ as cli
-from metrics import config, cost, figures, sources, tables
+from metrics import config, cost, cuts, figures, sources, tables
 
 
 def test_cost_comes_from_the_reports_and_the_local_model_is_never_in_dollars(repo):
@@ -91,6 +91,10 @@ def test_render_is_deterministic_and_names_the_filters(repo, monkeypatch):
     loaded = tables.read(repo)
     filters = {"sets": ["gpt", "gemini"], "scenarios": ["hybrid", "black_box"]}
     for name in figures.FIGURES:
+        if name == "scoreboard_slm_scenarios":  # no SLM in these filters: no data, said so
+            with pytest.raises(cuts.CutError):
+                figures.render(name, loaded, filters, "png", "fonte-x")
+            continue
         for fmt in figures.PACKAGED_FORMATS:  # the packaged formats are the same bytes
             a = figures.render(name, loaded, filters, fmt, "fonte-x")
             b = figures.render(name, loaded, filters, fmt, "fonte-x")
