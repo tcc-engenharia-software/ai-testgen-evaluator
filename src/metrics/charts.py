@@ -516,7 +516,8 @@ def _grid_axes(ink: dict, rows: list[str], columns: list[str]) -> tuple[alt.X, a
             ticks=False,
             domain=False,
             labelLimit=180,
-            labelPadding=8,
+            # a two-line header grows down from its first line: room for the second one
+            labelPadding=22 if any(" (" in c for c in columns) else 8,
             labelLineHeight=15,
             # "custo (US$/1.000 WAs)" over two lines, so narrow columns do not overlap
             labelExpr="split(replace(datum.label, ' (', '\\n('), '\\n')",
@@ -533,9 +534,20 @@ def _grid_axes(ink: dict, rows: list[str], columns: list[str]) -> tuple[alt.X, a
     return x, y
 
 
+CELL_LINE = 15  # line height of the two-line text of a grid cell, in px
+
+
 def _cell_text(base: alt.Chart, flag: str, ink: dict) -> list[alt.Chart]:
     """The text of the grid cells: bold where the boolean column ``flag`` is true."""
-    style = {"lineBreak": "\n", "fontSize": 12, "color": ink["primary"], "font": FONT}
+    # two lines centred on the cell: Vega anchors the first line, so the block goes up half a line
+    style = {
+        "lineBreak": "\n",
+        "fontSize": 12,
+        "lineHeight": CELL_LINE,
+        "dy": -CELL_LINE / 2,
+        "color": ink["primary"],
+        "font": FONT,
+    }
     return [
         base.transform_filter(f"{'' if bold else '!'}datum.{flag}")
         .mark_text(fontWeight="bold" if bold else "normal", **style)
