@@ -85,10 +85,13 @@ as combinações, quem se saiu melhor? →".
 - **Apoio**: `tfp_by_cause` com o título "{maior} dos testes de {conjunto} esperam a saída errada" e o
   denominador "dos {t} testes".
 
-### 3.4 Contexto (figuras `scenario_shift` e `iic_diverging`)
+### 3.4 Contexto (figuras `scenario_shift`, `scenario_shift_ms` e `iic_diverging`)
 
 - **`scenario_shift`**: linhas ligando os 3 cenários por conjunto (TDF\*). **Título**: "O cenário
   muda até {Δmax} pontos ({conjunto}); {mais estável} quase não muda".
+- **`scenario_shift_ms`** (2026-12-06): o mesmo gráfico com o MS\*, logo abaixo. **Título**: "O
+  cenário muda o escore de mutação em até {Δmax} pontos ({conjunto}); {mais estável} quase não
+  muda".
 - **`iic_diverging`**: barras divergentes do IIC agregado ("+ código" e "+ requisito") por conjunto,
   a partir do zero, no par divergente validado pela skill `dataviz` (azul acima de zero, vermelho abaixo,
 cinza neutro no zero; nunca verde × vermelho, que daltônicos não distinguem), com o seletor de

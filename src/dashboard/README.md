@@ -73,7 +73,7 @@ repositório.
   números de cada gráfico estão no fim, em "Ver os números desta página".
 - **As métricas**: quem se saiu melhor em cada critério no recorte, sempre pelo gabarito do AC
   (\*). Na ordem: o **placar** e o **placar por cenário**, falhas reais e mutantes, falsos
-  positivos, contexto (variação entre cenários e IIC) e custo; depois o **guia de escolha** (em
+  positivos, contexto (variação de TDF\* e de MS\* entre cenários e IIC) e custo; depois o **guia de escolha** (em
   cada cenário, a melhor IA em cada critério, o 2º colocado e se a diferença é significativa, um
   empate estatístico ou não testada; "Minha prioridade" só realça uma linha) e, no fim, as tabelas
   oficiais, os testes estatísticos e o custo. O título de cada cartão é a conclusão dos números do

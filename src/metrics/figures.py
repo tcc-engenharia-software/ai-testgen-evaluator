@@ -50,6 +50,7 @@ FIGURES = (
     "tradeoff",
     "tfp_by_cause",
     "scenario_shift",
+    "scenario_shift_ms",
     "iic_diverging",
     "iic_distribution",
     "cost_per_detection",
@@ -63,9 +64,14 @@ SECTION = {  # figure -> section of story.conclusion (its title is the conclusio
     "tradeoff": "tfp",
     "tfp_by_cause": "tfp_cause",
     "scenario_shift": "context",
+    "scenario_shift_ms": "context_ms",
     "iic_diverging": "iic",
     "cost_per_detection": "cost",
     "choice_guide": "guide",
+}
+SHIFT_METRIC = {  # the line charts across the scenarios: figure -> column of story.values
+    "scenario_shift": "tdf_star",
+    "scenario_shift_ms": "ms_star",
 }
 LEGACY = ("tdf_declared_vs_corrected", "tfp_by_cause", "iic_distribution")  # charts.chart kinds
 TITLES = {  # the figures whose title is a theme (support and diagnosis), with the y-axis title
@@ -315,11 +321,12 @@ def figure_data(
                 "set": list(vals.index),
             }
         )
-    if name == "scenario_shift":
+    if name in SHIFT_METRIC:
         if len(story.scenarios_of(tables, recorte)) < 2:
-            raise cuts.CutError("scenario_shift needs two scenarios or more")
-        shift = story.scenario_shift(tables, recorte)
-        spread = story.shift_spread(tables, recorte)
+            raise cuts.CutError(f"{name} needs two scenarios or more")
+        metric = SHIFT_METRIC[name]
+        shift = story.scenario_shift(tables, recorte, metric)
+        spread = story.shift_spread(tables, recorte, metric)
         accent = {spread.idxmax(): 0} | (
             {spread.idxmin(): 1} if spread.idxmin() != spread.idxmax() else {}
         )
@@ -394,9 +401,10 @@ def _body(name: str, values: pd.DataFrame, mode: str, highlight: str | None):
         return charts.tradeoff_scatter(
             values, float(values["x"].median()), float(values["y"].median()), mode
         )
-    if name == "scenario_shift":
+    if name in SHIFT_METRIC:
         order = list(dict.fromkeys(values["scenario"]))
-        return charts.scenario_lines(values, order, mode)
+        label = "TDF*" if name == "scenario_shift" else "MS*"
+        return charts.scenario_lines(values, order, mode, label)
     if name == "iic_diverging":
         limit = float(values["value"].abs().max()) * 1.5 + 0.5
         _, ink, _ = charts._theme(mode)

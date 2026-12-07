@@ -305,6 +305,9 @@ WAs detectados pelo gabarito da IA e 45 pelo do AC, como hoje.
 - **FR-021**: Abaixo do placar, a página MUST mostrar o placar por cenário: uma linha por IA e
   cenário, os mesmos 6 critérios e a posição comparando as IAs dentro do mesmo cenário, com o título
   dizendo em quantos critérios o 1º lugar muda com o cenário (Milena, 2026-11-13).
+- **FR-022**: Na seção Contexto, abaixo das linhas de TDF\* por cenário, a página MUST mostrar o
+  mesmo gráfico com o MS\* (uma linha por IA nos 3 cenários, título com a maior variação), com
+  "Como se calcula" (Milena, 2026-12-06).
 
 ### Key Entities
 

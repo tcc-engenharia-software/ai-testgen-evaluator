@@ -286,6 +286,10 @@ TEMPLATES = {
     ),
     "tfp_cause": "{value} dos testes de {leader} esperam a saída errada",
     "context": "O cenário muda a detecção em até {dmax} pontos ({max_set}); {min_set} quase não muda",
+    "context_ms": (
+        "O cenário muda o escore de mutação em até {dmax} pontos ({max_set}); {min_set} quase "
+        "não muda"
+    ),
     "context_single": "Com um cenário só no recorte, não há efeito de contexto para comparar",
     "iic": "Juntar requisito e código muda a detecção em no máximo {value} ({leader})",
     "iic_none": "Nenhum WA detectado no cenário de base: o IIC não se calcula neste recorte",
@@ -441,18 +445,25 @@ def conclusion(tables: dict, recorte: Recorte, section: str, oracle: str = "corr
             f"dos {num(top['total_tests'], 0)} testes de {name(top['set'])}",
             "tfp_cause",
         )
-    if section == "context":
-        subtitle = f"TDF* (gabarito do AC) em cada cenário · de {num(100 * n, 0)} WAs por cenário"
+    if section in ("context", "context_ms"):
+        if section == "context":
+            metric = "tdf_star"
+            subtitle = (
+                f"TDF* (gabarito do AC) em cada cenário · de {num(100 * n, 0)} WAs por cenário"
+            )
+        else:
+            metric = "ms_star"
+            subtitle = f"MS* (gabarito do AC) em cada cenário · mutantes de {n} problemas"
         if len(scenarios) < 2:
             return Titulo(_fill("context_single"), subtitle, "context_single")
-        spread = shift_spread(tables, recorte)
+        spread = shift_spread(tables, recorte, metric)
         text = _fill(
-            "context",
+            section,
             dmax=num(spread.max()),
             max_set=name(spread.idxmax()),
             min_set=name(spread.idxmin()),
         )
-        return Titulo(text, subtitle, "context")
+        return Titulo(text, subtitle, section)
     if section == "iic":
         frame = iic_values(tables, recorte, oracle).dropna(subset=["iic"])
         which = "do AC" if oracle == "corrected" else "da IA"
@@ -516,18 +527,19 @@ def tfp_causes(tables: dict, recorte: Recorte) -> pd.DataFrame:
     return out
 
 
-def scenario_shift(tables: dict, recorte: Recorte) -> pd.DataFrame:
-    """``set, scenario, value``: the TDF* of each set in each scenario of the cut."""
+def scenario_shift(tables: dict, recorte: Recorte, metric: str = "tdf_star") -> pd.DataFrame:
+    """``set, scenario, value``: the TDF* (or ``metric``, a column of ``values``, such as
+    ``ms_star``) of each set in each scenario of the cut."""
     rows = []
     for scenario in scenarios_of(tables, recorte):
-        column = values(tables, recorte, scenario)["tdf_star"]
+        column = values(tables, recorte, scenario)[metric]
         rows += [{"set": s, "scenario": scenario, "value": float(v)} for s, v in column.items()]
     return pd.DataFrame(rows, columns=["set", "scenario", "value"])
 
 
-def shift_spread(tables: dict, recorte: Recorte) -> pd.Series:
-    """Per set: the highest minus the lowest TDF* over the scenarios of the cut."""
-    shift = scenario_shift(tables, recorte)
+def shift_spread(tables: dict, recorte: Recorte, metric: str = "tdf_star") -> pd.Series:
+    """Per set: the highest minus the lowest TDF* (or ``metric``) over the scenarios of the cut."""
+    shift = scenario_shift(tables, recorte, metric)
     spread = shift.groupby("set")["value"].agg(lambda v: v.max() - v.min())
     return spread.reindex(_sets_in(shift))
 

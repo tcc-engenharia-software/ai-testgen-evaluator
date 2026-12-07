@@ -785,9 +785,11 @@ def tradeoff_scatter(
     return alt.layer(shade, shade_label, points, *labels).properties(height=340)
 
 
-def scenario_lines(data: pd.DataFrame, scenarios: list[str], mode: str = "light") -> alt.LayerChart:
-    """TDF* across the scenarios: ``set``, ``scenario``, ``value``, ``accent`` (-1 grey, 0, 1); the
-    name of each set written at its last point."""
+def scenario_lines(
+    data: pd.DataFrame, scenarios: list[str], mode: str = "light", metric: str = "TDF*"
+) -> alt.LayerChart:
+    """TDF* (or ``metric``, such as MS*) across the scenarios: ``set``, ``scenario``, ``value``,
+    ``accent`` (-1 grey, 0, 1); the name of each set written at its last point."""
     mode, ink, colors = _theme(mode)
     position = {name: i for i, name in enumerate(scenarios)}
     frame = data.assign(
@@ -814,7 +816,7 @@ def scenario_lines(data: pd.DataFrame, scenarios: list[str], mode: str = "light"
     y_scale = alt.Scale(domain=[low - pad, high + pad], zero=False, nice=False)
     y = alt.Y(
         "value:Q",
-        title="TDF* (%)",
+        title=f"{metric} (%)",
         scale=y_scale,
         axis=alt.Axis(labelExpr="datum.label + '%'", tickCount=5),
     )
@@ -829,7 +831,7 @@ def scenario_lines(data: pd.DataFrame, scenarios: list[str], mode: str = "light"
         tooltip=[
             alt.Tooltip("set:N", title="IA"),
             alt.Tooltip("scenario:N", title="cenário"),
-            alt.Tooltip("value:Q", title="TDF* (%)", format=".2f"),
+            alt.Tooltip("value:Q", title=f"{metric} (%)", format=".2f"),
         ]
     )
     gap = (high - low + 2 * pad) * 0.055  # one line of text, at 300 px

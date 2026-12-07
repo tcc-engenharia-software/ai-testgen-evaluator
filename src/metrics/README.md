@@ -53,11 +53,11 @@ docker compose run --rm app python -m metrics verify --extracted data/metrics
    tabelas em `data/metrics/` (de uma vez: uma interrupção não deixa metade) e imprime TDF, MS,
    TFP, TC, TDF\* e MS\* de cada conjunto e cenário, terminando em `tables: data/metrics`. Rodar de
    novo dá os mesmos arquivos.
-2. **`figures`** (opcional) desenha 12 gráficos em `data/metrics/figures/`, em PNG, SVG e PDF, para
+2. **`figures`** (opcional) desenha 13 gráficos em `data/metrics/figures/`, em PNG, SVG e PDF, para
    quem quiser os arquivos fora do painel (o painel desenha os mesmos, interativos): `scoreboard`
    e `scoreboard_scenarios` (placar), `tdf_by_model`, `tdf_declared_vs_corrected`,
-   `ms_declared_vs_corrected`, `tradeoff`, `tfp_by_cause`, `scenario_shift`, `iic_diverging`,
-   `iic_distribution`, `cost_per_detection` e `choice_guide`. O título de cada figura é a conclusão
+   `ms_declared_vs_corrected`, `tradeoff`, `tfp_by_cause`, `scenario_shift` e `scenario_shift_ms`
+   (TDF\* e MS\* em cada cenário), `iic_diverging`, `iic_distribution`, `cost_per_detection` e `choice_guide`. O título de cada figura é a conclusão
    dos números e muda com os filtros. Com filtros, o nome do arquivo e o subtítulo dizem o filtro
    (por exemplo, `scoreboard__rating-1600.png`), para qualquer figura poder ser refeita. O custo
    não se divide por problema: com um filtro por problema, macrocategoria, rating ou status, a

@@ -248,6 +248,14 @@ def _context(ctx: _Ctx, recorte) -> None:
             )
         ]
         _card(ctx, "scenario_shift", notes)
+        spread_ms = story.shift_spread(ctx.loaded, recorte, "ms_star")
+        notes_ms = [
+            (
+                f"Em azul, quem mais muda ({story.name(spread_ms.idxmax())}); em laranja, quem "
+                f"menos muda ({story.name(spread_ms.idxmin())})."
+            )
+        ]
+        _card(ctx, "scenario_shift_ms", notes_ms)
     else:
         st.caption(
             "Com um cenário só no recorte, não há o que comparar entre cenários; o IIC abaixo "

@@ -80,6 +80,14 @@ def test_scenario_shift_example_is_the_spread(loaded):
     assert _number(line) == pytest.approx(spread.max(), abs=0.05)
 
 
+def test_scenario_shift_ms_example_is_the_spread_of_the_plotted_lines(loaded):
+    (line,) = formulas.example("scenario_shift_ms", loaded, UNIFORM)
+    plotted = figures.figure_data("scenario_shift_ms", loaded, UNIFORM)
+    spread = plotted.groupby("set")["value"].agg(lambda v: v.max() - v.min())
+    assert _number(line) == pytest.approx(spread[_who(line)], abs=0.05)
+    assert _number(line) == pytest.approx(spread.max(), abs=0.05)
+
+
 @pytest.mark.parametrize("oracle", ["corrected", "declared"])
 def test_iic_example_is_the_plotted_bar(loaded, oracle):
     lines = formulas.example("iic_diverging", loaded, {}, oracle)

@@ -326,6 +326,15 @@ def test_conclusion_of_the_context_and_the_cost(t):
     assert context.text.startswith("O cenário muda a detecção em até 25,0 pontos (Claude)")
     single = story.conclusion(t, story.Recorte(scenarios=("black_box",)), "context")
     assert single.rule == "context_single"
+    ms = story.conclusion(t, story.Recorte(), "context_ms")
+    spread = story.shift_spread(t, story.Recorte(), "ms_star")
+    assert ms.rule == "context_ms" and ms.subtitle.startswith("MS* (gabarito do AC)")
+    assert ms.text.startswith(
+        f"O cenário muda o escore de mutação em até {story.num(spread.max())} pontos "
+        f"({story.name(spread.idxmax())})"
+    )
+    single_ms = story.conclusion(t, story.Recorte(scenarios=("black_box",)), "context_ms")
+    assert single_ms.rule == "context_single"
     cost = story.conclusion(t, story.Recorte(), "cost")
     assert cost.rule == "cost" and cost.text.startswith("Claude detecta 1.000 falhas por US$")
     assert "menos que GPT" in cost.text
@@ -342,6 +351,7 @@ def test_every_section_has_a_template(t):
         "tfp",
         "tfp_cause",
         "context",
+        "context_ms",
         "iic",
         "cost",
         "guide",

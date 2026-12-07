@@ -10,7 +10,7 @@ teste unitários em C++.
 > "Módulos e estado", abaixo); este documento é o ponto de partida e o índice, não o detalhe de
 > cada módulo.
 >
-> **Estado atual (2026-11-14)**: **o experimento terminou.** Todos os artefatos foram gerados de verdade
+> **Estado atual (2026-12-06)**: **o experimento terminou.** Todos os artefatos foram gerados de verdade
 > e estão neste repositório, cada um com o seu manifesto de integridade (SHA-256):
 >
 > | Artefato | Pacote | Conteúdo |

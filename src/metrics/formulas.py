@@ -99,6 +99,14 @@ FORMULAS = {
         "O TDF* de cada modelo em cada cenário; a variação é a distância entre o melhor e o pior "
         "cenário do modelo, em pontos.",
     ),
+    "scenario_shift_ms": Formula(
+        (
+            _MS,
+            r"	ext{variação} = \max_{	ext{cenários}} 	ext{MS*} - \min_{	ext{cenários}} 	ext{MS*}",
+        ),
+        "O MS* de cada modelo em cada cenário (a média do MS* de cada problema, como no placar); "
+        "a variação é a distância entre o melhor e o pior cenário do modelo, em pontos.",
+    ),
     "iic_diverging": Formula(
         _IIC,
         "Quanto o híbrido muda a detecção em relação à base: os WAs que só o híbrido reprovou, "
@@ -269,10 +277,21 @@ def _tfp_by_cause(tables, recorte, cut, oracle) -> list[str]:
 
 def _scenario_shift(tables, recorte, cut, oracle) -> list[str]:
     sums = cut.groupby(["set", "scenario"])[["wa_corrected", "n_wa"]].sum()
-    tdf = 100 * sums["wa_corrected"] / sums["n_wa"]
-    spread = tdf.groupby(level="set").agg(lambda v: v.max() - v.min())
-    set_name = story.shift_spread(tables, recorte).idxmax()
-    mine = tdf.loc[set_name]
+    return _shift_line(tables, recorte, 100 * sums["wa_corrected"] / sums["n_wa"], "tdf_star")
+
+
+def _scenario_shift_ms(tables, recorte, cut, oracle) -> list[str]:
+    # MS* is the mean of the per-problem MS*, like the plotted value (a cut may differ in mutants)
+    per_problem = primary.per_problem_values(cut)
+    rate = per_problem.groupby(["set", "scenario"])["MS_star"].mean()
+    return _shift_line(tables, recorte, rate, "ms_star")
+
+
+def _shift_line(tables, recorte, rate: pd.Series, metric: str) -> list[str]:
+    """The set that changes most across the scenarios; ``rate`` is indexed by set and scenario."""
+    spread = rate.groupby(level="set").agg(lambda v: v.max() - v.min())
+    set_name = story.shift_spread(tables, recorte, metric).idxmax()
+    mine = rate.loc[set_name]
     mine = mine.reindex([s for s in config.SCENARIOS if s in mine.index])
     parts = [f"{story.SCENARIO_NAME[s]} {story.pct(v)}" for s, v in mine.items()]
     return [
@@ -362,6 +381,7 @@ _EXAMPLES = {
     "tradeoff": _tradeoff,
     "tfp_by_cause": _tfp_by_cause,
     "scenario_shift": _scenario_shift,
+    "scenario_shift_ms": _scenario_shift_ms,
     "iic_diverging": _iic_diverging,
     "iic_distribution": _iic_distribution,
     "cost_per_detection": _cost,
