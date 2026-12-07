@@ -43,9 +43,9 @@ def _sets(frame: pd.DataFrame) -> list[str]:
 
 FIGURES = (
     "scoreboard",
-    "scoreboard_scenarios",
     "scoreboard_llm_scenarios",
     "scoreboard_slm_scenarios",
+    "scoreboard_scenarios",
     "tdf_by_model",
     "tdf_declared_vs_corrected",
     "ms_declared_vs_corrected",
@@ -212,7 +212,7 @@ def _board_rows(board: pd.DataFrame, row_label) -> pd.DataFrame:
             {
                 "row": row_label(r),
                 "col": CRITERION_HEADER[r["criterion"]],
-                "text": text,
+                "text": text.replace(" pontos", " p.p."),  # short, to fit a narrow cell
                 "tip": text.replace("\n", " · "),
                 "first": bool(ranked and r["rank"] == 1),
                 "set": r["set"],

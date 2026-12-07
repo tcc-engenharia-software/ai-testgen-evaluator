@@ -163,16 +163,6 @@ def _scoreboard(ctx: _Ctx, recorte) -> None:
     _card(ctx, "scoreboard", notes)
     _card(
         ctx,
-        "scoreboard_scenarios",
-        [
-            (
-                "Cada cenário é um placar à parte: a posição compara as IAs no mesmo cenário. O "
-                "teste entre o 1º e o 2º de cada cenário está no guia de escolha."
-            )
-        ],
-    )
-    _card(
-        ctx,
         "scoreboard_llm_scenarios",
         [
             (
@@ -188,6 +178,17 @@ def _scoreboard(ctx: _Ctx, recorte) -> None:
             (
                 "Os valores do SLM (execução final) em cada cenário; a posição compara os "
                 "cenários entre si. Sem custo: o SLM roda localmente. Sem teste estatístico."
+            )
+        ],
+    )
+
+    _card(
+        ctx,
+        "scoreboard_scenarios",
+        [
+            (
+                "Cada cenário é um placar à parte: a posição compara as IAs no mesmo cenário. O "
+                "teste entre o 1º e o 2º de cada cenário está no guia de escolha."
             )
         ],
     )

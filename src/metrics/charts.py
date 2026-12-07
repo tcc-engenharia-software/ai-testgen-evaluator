@@ -511,7 +511,15 @@ def _grid_axes(ink: dict, rows: list[str], columns: list[str]) -> tuple[alt.X, a
         sort=columns,
         title=None,
         axis=alt.Axis(
-            orient="top", labelAngle=0, ticks=False, domain=False, labelLimit=180, labelPadding=8
+            orient="top",
+            labelAngle=0,
+            ticks=False,
+            domain=False,
+            labelLimit=180,
+            labelPadding=8,
+            labelLineHeight=15,
+            # "custo (US$/1.000 WAs)" over two lines, so narrow columns do not overlap
+            labelExpr="split(replace(datum.label, ' (', '\\n('), '\\n')",
         ),
         scale=alt.Scale(paddingInner=0.06),
     )

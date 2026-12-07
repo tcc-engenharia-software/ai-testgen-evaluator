@@ -308,7 +308,7 @@ WAs detectados pelo gabarito da IA e 45 pelo do AC, como hoje.
 - **FR-022**: Na seção Contexto, abaixo das linhas de TDF\* por cenário, a página MUST mostrar o
   mesmo gráfico com o MS\* (uma linha por IA nos 3 cenários, título com a maior variação), com
   "Como se calcula" (Milena, 2026-12-06).
-- **FR-023**: Abaixo do placar por cenário, a página MUST mostrar dois placares com os cenários nas
+- **FR-023**: Logo abaixo do placar (antes do placar por cenário), a página MUST mostrar dois placares com os cenários nas
   linhas e os mesmos 6 critérios: um com a média simples de GPT, Gemini e Claude (os do recorte) em
   cada cenário e outro só com o SLM (execução final, sem custo). A posição compara os cenários entre
   si, pelo valor escrito na célula; sem teste estatístico (Milena, 2026-12-07).

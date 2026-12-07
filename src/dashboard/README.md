@@ -72,8 +72,8 @@ repositório.
   suíte e gasto por IA comercial (o modelo local aparece à parte, com as horas de modelo). Os
   números de cada gráfico estão no fim, em "Ver os números desta página".
 - **As métricas**: quem se saiu melhor em cada critério no recorte, sempre pelo gabarito do AC
-  (\*). Na ordem: o **placar**, o **placar por cenário** e dois placares com os cenários nas linhas (média das
-  LLMs e só o SLM), falhas reais e mutantes, falsos
+  (\*). Na ordem: o **placar**, dois placares com os cenários nas linhas (média das LLMs e só o SLM), o
+  **placar por cenário**, falhas reais e mutantes, falsos
   positivos, contexto (variação de TDF\* e de MS\* entre cenários e IIC) e custo; depois o **guia de escolha** (em
   cada cenário, a melhor IA em cada critério, o 2º colocado e se a diferença é significativa, um
   empate estatístico ou não testada; "Minha prioridade" só realça uma linha) e, no fim, as tabelas
