@@ -1,0 +1,7 @@
+# Só para o notebook exploracao.ipynb (lê os Parquet de data/analysis/; não executa C++).
+# O build_tables.py roda no container (serviço app) e não usa este arquivo.
+pandas>=2.2
+pyarrow>=15
+altair>=5.5
+scipy>=1.11
+jupyterlab>=4
